@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Budget{% endblock %}
+{% block page_title %}Budget Management{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-wallet me-2 text-primary"></i>Set Monthly Budget</div>
+      <div class="card-body p-3">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Month</label>
+            <select name="month" class="form-select" required>
+              {% for i in range(1,13) %}
+              <option value="{{ i }}">
+                {{ ['January','February','March','April','May','June','July',
+                    'August','September','October','November','December'][i-1] }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Year</label>
+            <input type="number" name="year" class="form-control" value="2024" min="2020" max="2030" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Budget Amount (₹)</label>
+            <input type="number" name="amount" class="form-control" placeholder="35000" step="0.01" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="fa-solid fa-floppy-disk me-1"></i> Save Budget
+          </button>
+        </form>
+        <div class="mt-3 p-3 rounded-3" style="background:#f0f9ff;border:1px solid #bae6fd;">
+          <p style="font-size:.75rem;color:#0369a1;margin:0;">
+            <i class="fa-solid fa-circle-info me-1"></i>
+            Setting a budget lets you compare your actual spending. A warning is shown when you exceed it.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-list-check me-2 text-primary"></i>Budget Overview</div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead style="background:#f8fafc;">
+            <tr>
+              <th class="ps-3">Month / Year</th>
+              <th class="text-end">Budget Set</th>
+              <th class="text-end">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in budgets %}
+            <tr>
+              <td class="ps-3 fw-500">
+                {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][b.month-1] }}
+                {{ b.year }}
+              </td>
+              <td class="text-end fw-bold text-primary">₹{{ "{:,.0f}".format(b.amount) }}</td>
+              <td class="text-end text-muted pe-3" style="font-size:.75rem;">
+                {{ b.created_at.strftime('%d %b %Y') if b.created_at else '' }}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center py-4 text-muted">No budget set yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

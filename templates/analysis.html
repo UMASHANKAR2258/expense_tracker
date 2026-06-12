@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+{% block title %}Analysis Report{% endblock %}
+{% block page_title %}Analysis Report{% endblock %}
+{% block extra_css %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- SUMMARY CARDS -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card bg-income">
+      <div class="icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+      <div class="label">Total Income</div>
+      <div class="value">₹{{ "{:,.0f}".format(summary.income) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card bg-expense">
+      <div class="icon"><i class="fa-solid fa-arrow-trend-down"></i></div>
+      <div class="label">Total Expense</div>
+      <div class="value">₹{{ "{:,.0f}".format(summary.expense) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card bg-savings">
+      <div class="icon"><i class="fa-solid fa-piggy-bank"></i></div>
+      <div class="label">Net Savings</div>
+      <div class="value">₹{{ "{:,.0f}".format(summary.savings) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card bg-pct">
+      <div class="icon"><i class="fa-solid fa-percent"></i></div>
+      <div class="label">Savings Rate</div>
+      <div class="value">{{ summary.savings_pct }}%</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Monthly Table -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-calendar-check me-2 text-primary"></i>Month-on-Month Analysis</div>
+      <div class="card-body p-0">
+        <table class="table mb-0">
+          <thead style="background:#f8fafc;">
+            <tr>
+              <th class="ps-3">Month</th>
+              <th class="text-end">Income</th>
+              <th class="text-end">Expense</th>
+              <th class="text-end">Savings</th>
+              <th class="text-end pe-3">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in monthly %}
+            <tr>
+              <td class="ps-3 fw-500">{{ row.month_name }} {{ row.yr }}</td>
+              <td class="text-end text-success">₹{{ "{:,.0f}".format(row.total_income) }}</td>
+              <td class="text-end text-danger">₹{{ "{:,.0f}".format(row.total_expense) }}</td>
+              <td class="text-end text-primary">₹{{ "{:,.0f}".format(row.savings) }}</td>
+              <td class="text-end pe-3">
+                <span class="badge {{ 'bg-success' if row.savings_pct >= 20 else 'bg-warning text-dark' }}">
+                  {{ row.savings_pct }}%
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Table -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-tags me-2 text-primary"></i>Category-wise Expenses</div>
+      <div class="card-body p-0">
+        <table class="table mb-0">
+          <thead style="background:#f8fafc;">
+            <tr>
+              <th class="ps-3">Category</th>
+              <th class="text-end">Total Spent</th>
+              <th class="text-end">Txns</th>
+              <th class="text-end pe-3">% Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in categories %}
+            <tr>
+              <td class="ps-3"><span class="badge-cat">{{ row.category_name }}</span></td>
+              <td class="text-end text-danger fw-bold">₹{{ "{:,.0f}".format(row.total) }}</td>
+              <td class="text-end text-muted">{{ row.transactions }}</td>
+              <td class="text-end pe-3">
+                <div class="d-flex align-items-center justify-content-end gap-2">
+                  <div style="width:50px;height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden;">
+                    <div style="width:{{ row.pct }}%;height:100%;background:#1d4ed8;border-radius:3px;"></div>
+                  </div>
+                  <span style="font-size:.75rem;">{{ row.pct }}%</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-chart-pie me-2 text-primary"></i>Category Distribution</div>
+      <div class="card-body d-flex justify-content-center" style="padding:16px;">
+        <canvas id="catPie" style="max-height:260px;"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-credit-card me-2 text-primary"></i>Payment Mode Analysis</div>
+      <div class="card-body p-0">
+        <table class="table mb-0">
+          <thead style="background:#f8fafc;">
+            <tr>
+              <th class="ps-3">Payment Mode</th>
+              <th class="text-end">Total</th>
+              <th class="text-end">Txns</th>
+              <th class="text-end pe-3">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in payment_modes %}
+            <tr>
+              <td class="ps-3">
+                <span class="badge-pm pm-{{ row.payment_mode|lower|replace(' ','') }}">{{ row.payment_mode }}</span>
+              </td>
+              <td class="text-end fw-bold">₹{{ "{:,.0f}".format(row.total) }}</td>
+              <td class="text-end text-muted">{{ row.transactions }}</td>
+              <td class="text-end pe-3 text-primary fw-bold">{{ row.pct }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="p-3">
+          <canvas id="pmDonut" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Budget vs Actual + Top 5 -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-scale-balanced me-2 text-primary"></i>Budget vs Actual</div>
+      <div class="card-body p-0">
+        <table class="table mb-0">
+          <thead style="background:#f8fafc;">
+            <tr>
+              <th class="ps-3">Month</th>
+              <th class="text-end">Budget</th>
+              <th class="text-end">Actual</th>
+              <th class="text-center pe-3">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in budget_data %}
+            <tr>
+              <td class="ps-3">{{ row.month }}/{{ row.year }}</td>
+              <td class="text-end">₹{{ "{:,.0f}".format(row.budget) }}</td>
+              <td class="text-end {{ 'text-danger fw-bold' if row.status=='EXCEEDED' else 'text-success fw-bold' }}">
+                ₹{{ "{:,.0f}".format(row.actual) }}
+              </td>
+              <td class="text-center pe-3">
+                <span class="badge {{ 'bg-danger' if row.status=='EXCEEDED' else 'bg-success' }}">
+                  {{ row.status }}
+                </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center py-3 text-muted">No budget data set.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-trophy me-2 text-warning"></i>Top 5 Highest Transactions</div>
+      <div class="card-body p-0">
+        <table class="table mb-0">
+          <thead style="background:#f8fafc;">
+            <tr>
+              <th class="ps-3">Date</th><th>Category</th>
+              <th>Mode</th><th class="text-end pe-3">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in top5 %}
+            <tr>
+              <td class="ps-3">{{ row.expense_date.strftime('%d %b') if row.expense_date else '' }}</td>
+              <td><span class="badge-cat">{{ row.category_name }}</span></td>
+              <td><span class="badge-pm pm-{{ row.payment_mode|lower|replace(' ','') }}">{{ row.payment_mode }}</span></td>
+              <td class="text-end pe-3 fw-bold text-danger">₹{{ "{:,.0f}".format(row.amount) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const catLabels = {{ categories|map(attribute='category_name')|list|tojson }};
+const catVals   = {{ categories|map(attribute='total')|list|tojson }};
+const pmLabels  = {{ payment_modes|map(attribute='payment_mode')|list|tojson }};
+const pmVals    = {{ payment_modes|map(attribute='total')|list|tojson }};
+
+const COLORS = ['#1d4ed8','#dc2626','#16a34a','#d97706','#7c3aed',
+                '#db2777','#0891b2','#65a30d','#ea580c','#6b7280'];
+
+new Chart(document.getElementById('catPie'),{
+  type:'doughnut',
+  data:{labels:catLabels, datasets:[{data:catVals, backgroundColor:COLORS, borderWidth:2, borderColor:'#fff'}]},
+  options:{responsive:true, cutout:'55%',
+    plugins:{legend:{position:'right', labels:{font:{size:10}, padding:8}}}}
+});
+
+new Chart(document.getElementById('pmDonut'),{
+  type:'doughnut',
+  data:{labels:pmLabels, datasets:[{data:pmVals, backgroundColor:COLORS.slice(0,pmLabels.length),
+        borderWidth:2, borderColor:'#fff'}]},
+  options:{responsive:true, cutout:'50%',
+    plugins:{legend:{position:'right', labels:{font:{size:10}}}}}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Expenses{% endblock %}
+{% block page_title %}Expense Management{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- ADD FORM -->
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-plus-circle me-2 text-danger"></i>Add Expense</div>
+      <div class="card-body p-3">
+        <form method="POST">
+          <input type="hidden" name="action" value="add">
+          <div class="mb-3">
+            <label class="form-label">Category</label>
+            <select name="category_id" class="form-select" required>
+              <option value="">Select category</option>
+              {% for cat in cats %}
+              <option value="{{ cat.category_id }}">{{ cat.category_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" name="amount" class="form-control" placeholder="500" step="0.01" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Date</label>
+            <input type="date" name="expense_date" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Payment Mode</label>
+            <select name="payment_mode" class="form-select" required>
+              <option value="">Select mode</option>
+              <option>Cash</option>
+              <option>UPI</option>
+              <option>Card</option>
+              <option>Net Banking</option>
+              <option>Cheque</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="2" placeholder="Optional..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-danger w-100" style="border-radius:8px;font-weight:600;">
+            <i class="fa-solid fa-plus me-1"></i> Add Expense
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPENSE TABLE -->
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-receipt me-2 text-primary"></i>All Expenses</span>
+        <span class="badge bg-danger">{{ records|length }} records</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive" style="max-height:600px;overflow-y:auto;">
+          <table class="table table-hover mb-0">
+            <thead style="background:#f8fafc;position:sticky;top:0;">
+              <tr>
+                <th class="ps-3">#</th>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Mode</th>
+                <th>Description</th>
+                <th class="text-end">Amount</th>
+                <th class="text-center pe-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in records %}
+              <tr>
+                <td class="ps-3 text-muted">{{ loop.index }}</td>
+                <td>{{ r.expense_date.strftime('%d %b %Y') if r.expense_date else '' }}</td>
+                <td><span class="badge-cat">{{ r.category_name }}</span></td>
+                <td>
+                  <span class="badge-pm pm-{{ r.payment_mode|lower|replace(' ','') }}">{{ r.payment_mode }}</span>
+                </td>
+                <td style="color:#64748b;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                  {{ r.description or '—' }}
+                </td>
+                <td class="text-end fw-bold" style="color:#dc2626;">₹{{ "{:,.2f}".format(r.amount) }}</td>
+                <td class="text-center pe-3">
+                  <button class="btn btn-sm btn-outline-primary me-1"
+                          style="border-radius:6px;padding:2px 8px;font-size:.73rem;"
+                          onclick="editExpense({{ r.expense_id }},{{ r.category_id }},'{{ r.amount }}',
+                                   '{{ r.expense_date }}','{{ r.payment_mode }}','{{ r.description or '' }}')">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <form method="POST" style="display:inline;"
+                        onsubmit="return confirm('Delete this expense?')">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="expense_id" value="{{ r.expense_id }}">
+                    <button class="btn btn-sm btn-outline-danger"
+                            style="border-radius:6px;padding:2px 8px;font-size:.73rem;">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" class="text-center py-4 text-muted">No expense records found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:14px;border:none;">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold"><i class="fa-solid fa-pen me-2 text-danger"></i>Edit Expense</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST">
+          <input type="hidden" name="action" value="edit">
+          <input type="hidden" name="expense_id" id="edit_expense_id">
+          <div class="mb-3">
+            <label class="form-label">Category</label>
+            <select name="category_id" id="edit_category_id" class="form-select" required>
+              {% for cat in cats %}
+              <option value="{{ cat.category_id }}">{{ cat.category_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" name="amount" id="edit_amount" class="form-control" step="0.01" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Date</label>
+            <input type="date" name="expense_date" id="edit_expense_date" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Payment Mode</label>
+            <select name="payment_mode" id="edit_payment_mode" class="form-select" required>
+              <option>Cash</option><option>UPI</option><option>Card</option>
+              <option>Net Banking</option><option>Cheque</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" id="edit_description" class="form-control" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-danger w-100">Update Expense</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editExpense(id, catId, amount, date, mode, desc) {
+  document.getElementById('edit_expense_id').value   = id;
+  document.getElementById('edit_category_id').value  = catId;
+  document.getElementById('edit_amount').value       = amount;
+  document.getElementById('edit_expense_date').value = date;
+  document.getElementById('edit_payment_mode').value = mode;
+  document.getElementById('edit_description').value  = desc;
+  new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+</script>
+{% endblock %}

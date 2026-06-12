@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Login – Expense Tracker{% endblock %}
+
+{% block auth_content %}
+<style>
+  body { background:linear-gradient(135deg,#1e3a8a 0%,#1d4ed8 50%,#2563eb 100%); min-height:100vh;
+         display:flex; align-items:center; justify-content:center; }
+  .auth-card { width:420px; background:#fff; border-radius:20px;
+               padding:40px 36px; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  .auth-card .brand { text-align:center; margin-bottom:28px; }
+  .auth-card .brand .icon-wrap {
+    width:56px; height:56px; border-radius:14px;
+    background:linear-gradient(135deg,#1e40af,#3b82f6);
+    display:inline-flex; align-items:center; justify-content:center;
+    color:#fff; font-size:1.4rem; margin-bottom:12px;
+  }
+  .auth-card .brand h4 { font-weight:800; color:#1e293b; margin:0 0 4px; font-size:1.3rem; }
+  .auth-card .brand p  { color:#64748b; font-size:.82rem; margin:0; }
+  .divider { text-align:center; color:#94a3b8; font-size:.75rem; margin:20px 0;
+             position:relative; }
+  .divider::before, .divider::after {
+    content:''; position:absolute; top:50%; width:38%; height:1px; background:#e2e8f0;
+  }
+  .divider::before { left:0; } .divider::after { right:0; }
+  .btn-login {
+    width:100%; padding:11px; border-radius:10px; font-weight:700;
+    background:linear-gradient(135deg,#1e40af,#3b82f6); border:none;
+    color:#fff; font-size:.9rem; transition:all .2s;
+  }
+  .btn-login:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(37,99,235,.4); }
+</style>
+
+<div class="auth-card">
+  <div class="brand">
+    <div class="icon-wrap"><i class="fa-solid fa-chart-pie"></i></div>
+    <h4>ExpenseTracker</h4>
+    <p>Personal Spending Analysis System</p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat,msg in messages %}
+      <div class="alert alert-{{ 'danger' if cat=='danger' else 'success' }} py-2 mb-3" style="font-size:.82rem;">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="POST" action="{{ url_for('login') }}">
+    <div class="mb-3">
+      <label class="form-label">Username</label>
+      <div class="input-group">
+        <span class="input-group-text" style="border-radius:8px 0 0 8px;border-color:#e2e8f0;">
+          <i class="fa-solid fa-user text-muted" style="font-size:.8rem;"></i>
+        </span>
+        <input type="text" name="username" class="form-control" placeholder="Enter username" required
+               style="border-radius:0 8px 8px 0;">
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Password</label>
+      <div class="input-group">
+        <span class="input-group-text" style="border-radius:8px 0 0 8px;border-color:#e2e8f0;">
+          <i class="fa-solid fa-lock text-muted" style="font-size:.8rem;"></i>
+        </span>
+        <input type="password" name="password" class="form-control" placeholder="Enter password" required
+               style="border-radius:0 8px 8px 0;">
+      </div>
+    </div>
+    <button type="submit" class="btn-login">Sign In <i class="fa-solid fa-arrow-right ms-1"></i></button>
+  </form>
+
+  <div class="divider">or</div>
+  <p class="text-center" style="font-size:.8rem;color:#64748b;">
+    Don't have an account?
+    <a href="{{ url_for('register') }}" style="color:#1d4ed8;font-weight:600;">Register here</a>
+  </p>
+  
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Income{% endblock %}
+{% block page_title %}Income Management{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- ADD INCOME FORM -->
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-plus-circle me-2 text-success"></i>Add Income</div>
+      <div class="card-body p-3">
+        <form method="POST">
+          <input type="hidden" name="action" value="add">
+          <div class="mb-3">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" name="amount" class="form-control" placeholder="45000" step="0.01" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Source</label>
+            <input type="text" name="source" class="form-control" placeholder="Salary / Freelance" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Date</label>
+            <input type="date" name="income_date" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-success w-100" style="border-radius:8px;font-weight:600;">
+            <i class="fa-solid fa-plus me-1"></i> Add Income
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Monthly Summary -->
+    <div class="card mt-3">
+      <div class="card-header"><i class="fa-solid fa-calendar me-2 text-primary"></i>Monthly Summary</div>
+      <div class="card-body p-0">
+        <table class="table mb-0" style="font-size:.8rem;">
+          <thead style="background:#f8fafc;">
+            <tr><th class="ps-3">Month</th><th class="text-end pe-3">Income</th></tr>
+          </thead>
+          <tbody>
+            {% for row in summary %}
+            <tr>
+              <td class="ps-3">{{ row.month_name }} {{ row.year }}</td>
+              <td class="text-end pe-3 text-success fw-bold">₹{{ "{:,.0f}".format(row.total_income) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- INCOME LIST -->
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-list me-2 text-primary"></i>All Income Records</span>
+        <span class="badge bg-primary">{{ records|length }} records</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead style="background:#f8fafc;">
+              <tr>
+                <th class="ps-3">#</th>
+                <th>Date</th>
+                <th>Source</th>
+                <th>Description</th>
+                <th class="text-end">Amount</th>
+                <th class="text-center pe-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in records %}
+              <tr>
+                <td class="ps-3 text-muted">{{ loop.index }}</td>
+                <td>{{ r.income_date.strftime('%d %b %Y') if r.income_date else '' }}</td>
+                <td><span class="badge-cat">{{ r.source }}</span></td>
+                <td style="color:#64748b;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                  {{ r.description or '—' }}
+                </td>
+                <td class="text-end fw-bold text-success">₹{{ "{:,.2f}".format(r.amount) }}</td>
+                <td class="text-center pe-3">
+                  <button class="btn btn-sm btn-outline-primary me-1"
+                          style="border-radius:6px;padding:2px 8px;font-size:.73rem;"
+                          onclick="editIncome({{ r.income_id }},'{{ r.amount }}','{{ r.source }}',
+                                   '{{ r.income_date }}','{{ r.description or '' }}')">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <form method="POST" style="display:inline;"
+                        onsubmit="return confirm('Delete this income record?')">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="income_id" value="{{ r.income_id }}">
+                    <button class="btn btn-sm btn-outline-danger"
+                            style="border-radius:6px;padding:2px 8px;font-size:.73rem;">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center py-4 text-muted">No income records found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:14px;border:none;">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold"><i class="fa-solid fa-pen me-2 text-primary"></i>Edit Income</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST" id="editForm">
+          <input type="hidden" name="action" value="edit">
+          <input type="hidden" name="income_id" id="edit_income_id">
+          <div class="mb-3">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" name="amount" id="edit_amount" class="form-control" step="0.01" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Source</label>
+            <input type="text" name="source" id="edit_source" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Date</label>
+            <input type="date" name="income_date" id="edit_income_date" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" id="edit_description" class="form-control" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Update Income</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editIncome(id, amount, source, date, desc) {
+  document.getElementById('edit_income_id').value   = id;
+  document.getElementById('edit_amount').value      = amount;
+  document.getElementById('edit_source').value      = source;
+  document.getElementById('edit_income_date').value = date;
+  document.getElementById('edit_description').value = desc;
+  new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+</script>
+{% endblock %}

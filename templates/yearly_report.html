@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Yearly Report{% endblock %}
+{% block page_title %}Yearly Report{% endblock %}
+
+{% block content %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-12">
+    <div class="card">
+      <div class="card-header">
+        <i class="fa-solid fa-calendar-days me-2 text-primary"></i>
+        Yearly Income, Expense and Savings Report
+      </div>
+
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead style="background:#f8fafc;">
+            <tr>
+              <th class="ps-3">Year</th>
+              <th class="text-end">Total Income</th>
+              <th class="text-end">Total Expense</th>
+              <th class="text-end">Savings</th>
+              <th class="text-end">Savings %</th>
+              <th class="text-center pe-3">Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for row in yearly_data %}
+            <tr>
+              <td class="ps-3 fw-bold">{{ row.year }}</td>
+
+              <td class="text-end text-success fw-bold">
+                ₹{{ "{:,.0f}".format(row.total_income) }}
+              </td>
+
+              <td class="text-end text-danger fw-bold">
+                ₹{{ "{:,.0f}".format(row.total_expense) }}
+              </td>
+
+              <td class="text-end fw-bold">
+                ₹{{ "{:,.0f}".format(row.savings) }}
+              </td>
+
+              <td class="text-end fw-bold">
+                {{ row.savings_percentage }}%
+              </td>
+
+              <td class="text-center pe-3">
+                {% if row.savings_percentage >= 20 %}
+                  <span class="badge bg-success">Good Savings</span>
+                {% elif row.savings_percentage >= 10 %}
+                  <span class="badge bg-warning text-dark">Average Savings</span>
+                {% else %}
+                  <span class="badge bg-danger">Improve Savings</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" class="text-center py-4 text-muted">
+                No yearly report data found.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
